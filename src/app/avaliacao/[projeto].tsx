@@ -183,6 +183,7 @@ function Ficha({ item, fila, indice }: { item: ItemFila; fila: ItemFila[]; indic
   // Só http(s): o link do vídeo é digitado pelo grupo. Abre fora do app, e
   // só com internet — o resto da ficha não depende dele.
   const videoUrl = projeto.video_url && /^https?:\/\//i.test(projeto.video_url) ? projeto.video_url : null;
+  const respostas = (projeto.respostas ?? []).filter((item) => item.resposta.trim() !== '');
 
   const etiquetas = [projeto.grupo_nome, projeto.categoria, projeto.evento_nome].filter(Boolean) as string[];
 
@@ -279,7 +280,7 @@ function Ficha({ item, fila, indice }: { item: ItemFila; fila: ItemFila[]; indic
             </Pressable>
           )}
 
-          {projeto.descricao?.trim() ? (
+          {projeto.descricao?.trim() || respostas.length > 0 ? (
             <View className="mt-4">
               <Pressable
                 accessibilityState={{ expanded: descricaoAberta }}
@@ -291,7 +292,20 @@ function Ficha({ item, fila, indice }: { item: ItemFila; fila: ItemFila[]; indic
                   {descricaoAberta ? 'Esconder a descrição' : 'Ler a descrição do projeto'}
                 </Texto>
               </Pressable>
-              {descricaoAberta && <Texto className="mt-2 text-body-sm text-on-surface">{projeto.descricao}</Texto>}
+              {descricaoAberta && (
+                <View className="mt-2 gap-3">
+                  {projeto.descricao?.trim() ? <Texto className="text-body-sm text-on-surface">{projeto.descricao}</Texto> : null}
+                  {/* As perguntas extras que a feira cadastrou para o assistente do site. */}
+                  {respostas.map(({ titulo, resposta }) => (
+                    <View key={titulo}>
+                      <Texto peso="semibold" className="text-label-sm text-on-surface-variant uppercase tracking-wider">
+                        {titulo}
+                      </Texto>
+                      <Texto className="text-body-sm text-on-surface mt-0.5">{resposta}</Texto>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           ) : null}
         </Cartao>

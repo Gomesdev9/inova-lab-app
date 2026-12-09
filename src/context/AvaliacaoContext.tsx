@@ -30,7 +30,7 @@ type Estado = DadosDoTablet & {
   enviando: boolean;
   /** Por que o último envio falhou (rede, servidor), até o próximo dar certo. */
   falha: string | null;
-  escolher: (avaliador: Avaliador) => Promise<void>;
+  escolher: (avaliador: Avaliador, pin: string | null) => Promise<void>;
   trocarAvaliador: () => Promise<void>;
   salvar: (uuid: string, niveis: Niveis, comentarios: string, acao: 'rascunho' | 'finalizar') => Promise<ResultadoSalvar>;
   enviarAgora: () => Promise<void>;
@@ -46,7 +46,7 @@ const Contexto = createContext<Estado | null>(null);
 /** Enquanto houver ficha esperando e internet, tenta de novo neste intervalo. */
 const NOVA_TENTATIVA_MS = 60000;
 
-const semDados: DadosDoTablet = { avaliadores: [], listaCompleta: false, pacoteGeradoEm: null, atual: null, fila: [], noTablet: [] };
+const semDados: DadosDoTablet = { avaliadores: [], listaCompleta: false, pacoteGeradoEm: null, atual: null, fila: [], filaSorteada: false, noTablet: [] };
 
 function temInternet(estado: NetworkState): boolean {
   return Boolean(estado.isConnected) && estado.isInternetReachable !== false;
@@ -190,8 +190,8 @@ export function AvaliacaoProvider({ children }: { children: ReactNode }) {
   }, [haParaEnviar, tentarEnviar]);
 
   const escolher = useCallback(
-    async (avaliador: Avaliador) => {
-      await escolherAvaliador(avaliador);
+    async (avaliador: Avaliador, pin: string | null) => {
+      await escolherAvaliador(avaliador, pin);
       setFalha(null);
       await recarregar();
     },

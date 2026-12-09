@@ -27,7 +27,10 @@ export function enderecoDa(caminho: string, servidor: string = SERVIDOR): string
 /** Não deu para falar com o servidor: sem internet, servidor fora do ar, tempo esgotado. */
 export class ErroDeRede extends Error {}
 
-/** O e-mail do avaliador não é de um professor ativo no cadastro. Nada foi gravado. */
+/**
+ * O servidor recusou o avaliador: o e-mail não é de um professor ativo, ou o
+ * PIN não confere. Nada foi gravado, e as fichas dele ficam no tablet.
+ */
 export class ErroDeEmail extends Error {}
 
 /** O servidor respondeu, mas com erro. */
@@ -35,8 +38,23 @@ export class ErroDoServidor extends Error {}
 
 const TEMPO_LIMITE_MS = 20000;
 
-/** Um professor que pode avaliar, como vem na lista do pacote. */
-export type Avaliador = { nome: string; email: string };
+/**
+ * Um professor que pode avaliar, como vem na lista do pacote.
+ *
+ * `projetos`: os uuids dos grupos sorteados para ele no site (no máximo 4 por
+ * feira). Ausente nos pacotes de sites antigos, que não mandam o sorteio: aí
+ * a fila é a feira inteira menos os grupos que ele orienta.
+ */
+export type Avaliador = {
+  nome: string;
+  email: string;
+  projetos?: string[];
+  /**
+   * sha256(email + ":" + PIN) do professor, para o tablet conferir o PIN sem
+   * internet. null/ausente: o site não usa PIN (ou é um site antigo).
+   */
+  pin_hash?: string | null;
+};
 
 export type Pacote = {
   gerado_em: string | null;
@@ -96,7 +114,7 @@ async function chamar<T>(caminho: string, corpo?: unknown): Promise<T> {
 
   const erro = typeof dados?.erro === 'string' ? dados.erro : null;
 
-  if (resposta.status === 422 && dados?.motivo === 'email') {
+  if (resposta.status === 422 && (dados?.motivo === 'email' || dados?.motivo === 'pin')) {
     throw new ErroDeEmail(erro ?? 'Este e-mail não está cadastrado como avaliador.');
   }
 
@@ -113,7 +131,7 @@ export function baixarPacote() {
   return chamar<Pacote>('/api/tablet/pacote');
 }
 
-/** O servidor confere o e-mail antes de gravar qualquer ficha. */
-export function enviarAvaliacoes(email: string, avaliacoes: FichaParaEnviar[]) {
-  return chamar<{ avaliador: { nome: string }; resultados: ResultadoDoEnvio[] }>('/api/tablet/avaliacoes', { email, avaliacoes });
+/** O servidor confere o e-mail e o PIN antes de gravar qualquer ficha. */
+export function enviarAvaliacoes(email: string, pin: string | null, avaliacoes: FichaParaEnviar[]) {
+  return chamar<{ avaliador: { nome: string }; resultados: ResultadoDoEnvio[] }>('/api/tablet/avaliacoes', { email, pin, avaliacoes });
 }

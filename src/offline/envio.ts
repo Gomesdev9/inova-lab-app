@@ -39,12 +39,12 @@ async function executar(devemIr: (avaliador: EnviosDoAvaliador) => boolean): Pro
   const relatorio: Relatorio = { enviadas: 0, comAviso: 0, recusados: [] };
 
   for (const avaliador of (await fichasParaEnviar()).filter(devemIr)) {
-    const { email, envios } = avaliador;
+    const { email, pin, envios } = avaliador;
 
     try {
       for (let inicio = 0; inicio < envios.length; inicio += POR_ENVIO) {
         const lote = envios.slice(inicio, inicio + POR_ENVIO);
-        const { avaliador: conferido, resultados } = await enviarAvaliacoes(email, lote.map((envio) => envio.ficha));
+        const { avaliador: conferido, resultados } = await enviarAvaliacoes(email, pin, lote.map((envio) => envio.ficha));
         const porProjeto = new Map(resultados.map((resultado) => [resultado.projeto_uuid, resultado]));
 
         await gravarNome(email, conferido.nome);

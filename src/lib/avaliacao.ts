@@ -86,6 +86,12 @@ export type Projeto = {
   membros: string[];
   /** A ficha da feira do projeto, na ordem que o admin deixou. */
   criterios: Criterio[];
+  /**
+   * O que o grupo respondeu às perguntas extras que a feira cadastrou para o
+   * assistente do site ("Materiais", "Público-alvo"...). Ausente em pacotes
+   * de sites antigos.
+   */
+  respostas?: { titulo: string; resposta: string }[];
 };
 
 /** Um grupo da fila do avaliador, como filaDeAvaliacao() monta no site. */
