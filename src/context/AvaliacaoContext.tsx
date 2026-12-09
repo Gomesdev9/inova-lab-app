@@ -46,7 +46,7 @@ const Contexto = createContext<Estado | null>(null);
 /** Enquanto houver ficha esperando e internet, tenta de novo neste intervalo. */
 const NOVA_TENTATIVA_MS = 60000;
 
-const semDados: DadosDoTablet = { avaliadores: [], listaCompleta: false, pacoteGeradoEm: null, atual: null, fila: [], noTablet: [] };
+const semDados: DadosDoTablet = { avaliadores: [], listaCompleta: false, pacoteGeradoEm: null, atual: null, fila: [], filaSorteada: false, noTablet: [] };
 
 function temInternet(estado: NetworkState): boolean {
   return Boolean(estado.isConnected) && estado.isInternetReachable !== false;

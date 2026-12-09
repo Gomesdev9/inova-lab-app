@@ -60,8 +60,14 @@ export type DadosDoTablet = {
   pacoteGeradoEm: string | null;
   /** Quem está com o tablet agora. */
   atual: AvaliadorNoTablet | null;
-  /** A fila de quem está com o tablet: a feira menos os grupos que ele orienta. */
+  /**
+   * A fila de quem está com o tablet: os grupos sorteados para ele no site
+   * (ou, com um site que não manda o sorteio, a feira menos os grupos que ele
+   * orienta).
+   */
   fila: ItemFila[];
+  /** true: a fila do avaliador atual veio do sorteio do site. */
+  filaSorteada: boolean;
   /** Todos os avaliadores com alguma ficha neste tablet. */
   noTablet: AvaliadorNoTablet[];
 };
@@ -169,6 +175,15 @@ export async function lerDados(): Promise<DadosDoTablet> {
     (listaCompleta ? daLista : orientadores).map((avaliador) => [normalizar(avaliador.email), { nome: avaliador.nome.trim(), email: normalizar(avaliador.email) }])
   );
   const avaliadores = [...porEmail.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  // Os grupos sorteados para cada avaliador no site. Sem a lista (site
+  // antigo, ou e-mail digitado que não está no pacote), não há sorteio a
+  // seguir e a fila volta a ser a feira inteira.
+  const sorteioPorEmail = new Map(
+    daLista
+      .filter((avaliador) => Array.isArray(avaliador.projetos))
+      .map((avaliador) => [normalizar(avaliador.email), new Set(avaliador.projetos!.map((uuid) => uuid.toLowerCase()))])
+  );
   const nomePeloPacote = new Map(avaliadores.map((avaliador) => [avaliador.email, avaliador.nome]));
 
   const resumo = (linha: LinhaAvaliador): AvaliadorNoTablet => {
@@ -187,6 +202,14 @@ export async function lerDados(): Promise<DadosDoTablet> {
   const noTablet = avaliadoresTablet.map(resumo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const linhaAtual = email ? avaliadoresTablet.find((linha) => linha.email === email) : undefined;
   const fichasDoAtual = new Map(linhas.filter((ficha) => ficha.avaliador_email === email).map((ficha) => [ficha.projeto_uuid, ficha]));
+  const sorteados = email ? sorteioPorEmail.get(email) ?? null : null;
+
+  // Entra na fila: grupo sorteado para ele, e nunca um que ele orienta. Um
+  // grupo que já tem ficha dele no tablet continua aparecendo mesmo que o
+  // sorteio tenha mudado depois de uma atualização: a avaliação não some da
+  // tela, e o servidor diz o que fazer com ela.
+  const naFila = (projeto: Projeto) =>
+    projeto.orientador_email !== email && (sorteados === null || sorteados.has(projeto.uuid.toLowerCase()) || fichasDoAtual.has(projeto.uuid));
 
   return {
     avaliadores,
@@ -194,10 +217,11 @@ export async function lerDados(): Promise<DadosDoTablet> {
     pacoteGeradoEm: pacote?.gerado_em ?? null,
     atual: linhaAtual ? resumo(linhaAtual) : null,
     noTablet,
+    filaSorteada: sorteados !== null,
     fila: !email
       ? []
       : projetos
-          .filter((projeto) => projeto.orientador_email !== email)
+          .filter(naFila)
           .map((projeto) => {
             const criterios = projeto.criterios ?? [];
             const linha = fichasDoAtual.get(projeto.uuid);

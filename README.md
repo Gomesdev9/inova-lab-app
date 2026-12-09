@@ -4,8 +4,8 @@ App Android para os avaliadores da feira do Inova Lab (o site fica em `C:\xampp\
 
 **Na feira não há internet.** Por isso:
 
-1. O APK já sai com tudo da feira dentro: os projetos, os critérios de avaliação que o admin cadastrou para a feira (título, descrição e peso) e a lista de avaliadores (os professores ativos). Instalou, está pronto para avaliar.
-2. O avaliador toca no próprio nome na lista (sem senha) e avalia tudo no tablet. Os grupos que ele orienta saem da fila dele. Quem não estiver na lista pode digitar o e-mail.
+1. O APK já sai com tudo da feira dentro: os projetos (com as respostas às perguntas extras do assistente, quando a feira tem), os critérios de avaliação que o admin cadastrou para a feira (título, descrição e peso) e a lista de avaliadores (os professores ativos, cada um com os grupos sorteados para ele). Instalou, está pronto para avaliar.
+2. O avaliador toca no próprio nome na lista (sem senha) e avalia no tablet **só os grupos sorteados para ele no site** (até 4 por feira, nunca um grupo que ele orienta). O sorteio é feito quando o pacote é baixado do site, então já vem dentro do APK. Quem não estiver na lista pode digitar o e-mail; aí, sem sorteio para seguir, a fila é a feira inteira menos os grupos que ele orienta, e o site recusa na hora do envio os grupos que não foram sorteados para ele.
 3. Cada critério recebe A, PA ou NA; a menção final é a média ponderada pelo peso de cada critério, a mesma conta do site.
 4. Vários avaliadores podem usar o mesmo tablet, um depois do outro. "Trocar avaliador" não apaga nada: as avaliações ficam guardadas no nome de cada um, e quem voltar e escolher o nome de novo continua de onde parou.
 5. As avaliações finalizadas de cada avaliador vão para o servidor, no nome dele, quando ele finaliza todos os grupos, passa o tablet adiante ou aperta "Enviar". O servidor confere se é um professor ativo: se não for, as dele ficam no tablet e as dos outros seguem. Sem internet naquela hora, tudo fica guardado e vai sozinho quando a conexão voltar.

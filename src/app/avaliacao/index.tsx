@@ -30,15 +30,16 @@ function iniciais(nome: string): string {
 }
 
 /**
- * A fila de avaliação: os projetos da feira menos os grupos que o avaliador
- * orienta. No celular do site a lista e a ficha já eram duas telas; aqui
+ * A fila de avaliação: os grupos sorteados para o avaliador no site (no
+ * máximo 4 por feira), nunca um que ele orienta. Com um site antigo, que não
+ * manda o sorteio, é a feira inteira menos os grupos que ele orienta. No celular do site a lista e a ficha já eram duas telas; aqui
  * também — tocar em um grupo abre a ficha dele.
  *
  * A fila vem do tablet (os projetos já vêm no APK), e não do servidor. Por
  * isso ela abre igual com ou sem internet.
  */
 export default function FilaDeAvaliacao() {
-  const { pronto, atual, fila, pacoteGeradoEm, online, atualizarProjetos, trocarAvaliador } = useAvaliacao();
+  const { pronto, atual, fila, filaSorteada, pacoteGeradoEm, online, atualizarProjetos, trocarAvaliador } = useAvaliacao();
   const [atualizando, setAtualizando] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const { top, bottom } = useSafeAreaInsets();
@@ -107,7 +108,9 @@ export default function FilaDeAvaliacao() {
           Avaliar grupos
         </Texto>
         <Texto className="text-body-md text-on-surface-variant mt-1">
-          Os projetos da feira, menos os grupos que você orienta. Marque todos os critérios e finalize cada grupo.
+          {filaSorteada
+            ? 'Os grupos sorteados para você avaliar. Marque todos os critérios e finalize cada grupo.'
+            : 'Os projetos da feira, menos os grupos que você orienta. Marque todos os critérios e finalize cada grupo.'}
         </Texto>
       </View>
 
@@ -209,11 +212,17 @@ export default function FilaDeAvaliacao() {
           <Cartao className="items-center">
             <MaterialIcons color={paleta['on-surface-variant']} name={pacoteGeradoEm ? 'task-alt' : 'cloud-download'} size={40} />
             <Texto peso="bold" className="text-body-md text-on-surface mt-2 text-center">
-              {pacoteGeradoEm ? 'Nenhum projeto para avaliar' : 'Este tablet está sem os projetos da feira'}
+              {!pacoteGeradoEm
+                ? 'Este tablet está sem os projetos da feira'
+                : filaSorteada
+                  ? 'Nenhum grupo sorteado para você'
+                  : 'Nenhum projeto para avaliar'}
             </Texto>
             <Texto className="text-body-sm text-on-surface-variant mt-1 text-center">
               {pacoteGeradoEm
-                ? 'Não há projeto enviado numa feira em andamento, fora os grupos que você orienta.'
+                ? filaSorteada
+                  ? 'O site não sorteou nenhum grupo para você nesta feira. Se deveria ter, puxe a tela para baixo com internet para atualizar, ou fale com a coordenação.'
+                  : 'Não há projeto enviado numa feira em andamento, fora os grupos que você orienta.'
                 : online
                   ? 'Puxe a tela para baixo para baixar os projetos do servidor.'
                   : 'Conecte o tablet à internet ou instale o APK gerado com os projetos.'}
@@ -225,7 +234,11 @@ export default function FilaDeAvaliacao() {
       }
       ListFooterComponent={
         fila.length > 0 ? (
-          <Texto className="text-label-sm text-outline mt-3 text-center">Os grupos que você orienta não entram na sua fila.</Texto>
+          <Texto className="text-label-sm text-outline mt-3 text-center">
+            {filaSorteada
+              ? 'Cada avaliador recebe os grupos sorteados pelo site. Os grupos que você orienta nunca entram na sua fila.'
+              : 'Os grupos que você orienta não entram na sua fila.'}
+          </Texto>
         ) : null
       }
       ListHeaderComponent={cabecalho}

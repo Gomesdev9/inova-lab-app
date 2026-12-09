@@ -35,8 +35,14 @@ export class ErroDoServidor extends Error {}
 
 const TEMPO_LIMITE_MS = 20000;
 
-/** Um professor que pode avaliar, como vem na lista do pacote. */
-export type Avaliador = { nome: string; email: string };
+/**
+ * Um professor que pode avaliar, como vem na lista do pacote.
+ *
+ * `projetos`: os uuids dos grupos sorteados para ele no site (no máximo 4 por
+ * feira). Ausente nos pacotes de sites antigos, que não mandam o sorteio: aí
+ * a fila é a feira inteira menos os grupos que ele orienta.
+ */
+export type Avaliador = { nome: string; email: string; projetos?: string[] };
 
 export type Pacote = {
   gerado_em: string | null;
