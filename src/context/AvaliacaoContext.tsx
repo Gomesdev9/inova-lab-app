@@ -30,7 +30,7 @@ type Estado = DadosDoTablet & {
   enviando: boolean;
   /** Por que o último envio falhou (rede, servidor), até o próximo dar certo. */
   falha: string | null;
-  escolher: (avaliador: Avaliador) => Promise<void>;
+  escolher: (avaliador: Avaliador, pin: string | null) => Promise<void>;
   trocarAvaliador: () => Promise<void>;
   salvar: (uuid: string, niveis: Niveis, comentarios: string, acao: 'rascunho' | 'finalizar') => Promise<ResultadoSalvar>;
   enviarAgora: () => Promise<void>;
@@ -190,8 +190,8 @@ export function AvaliacaoProvider({ children }: { children: ReactNode }) {
   }, [haParaEnviar, tentarEnviar]);
 
   const escolher = useCallback(
-    async (avaliador: Avaliador) => {
-      await escolherAvaliador(avaliador);
+    async (avaliador: Avaliador, pin: string | null) => {
+      await escolherAvaliador(avaliador, pin);
       setFalha(null);
       await recarregar();
     },

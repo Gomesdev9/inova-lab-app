@@ -31,7 +31,7 @@ type LinhaFicha = {
   enviada: string | null;
 };
 
-type LinhaAvaliador = { email: string; nome: string | null; envio_pedido: number; erro: string | null };
+type LinhaAvaliador = { email: string; nome: string | null; envio_pedido: number; erro: string | null; pin: string | null };
 
 /** Um avaliador que já usou este tablet, com a situação das fichas dele. */
 export type AvaliadorNoTablet = {
@@ -91,17 +91,24 @@ export async function lerEmailAtual(): Promise<string | null> {
   return (await db.getFirstAsync<{ valor: string | null }>("SELECT valor FROM config WHERE chave = 'email'"))?.valor ?? null;
 }
 
-/** O avaliador escolheu o nome dele (ou digitou o e-mail): o tablet passa a ser dele. */
-export async function escolherAvaliador(avaliador: Avaliador): Promise<void> {
+/**
+ * O avaliador escolheu o nome dele (ou digitou o e-mail) e o PIN: o tablet
+ * passa a ser dele. O PIN fica guardado para ir junto com as fichas dele, e
+ * um PIN novo apaga a recusa anterior do servidor (que pode ter sido o PIN).
+ */
+export async function escolherAvaliador(avaliador: Avaliador, pin: string | null): Promise<void> {
   const db = await banco();
   const email = normalizar(avaliador.email);
 
   await db.withExclusiveTransactionAsync(async (transacao) => {
     await transacao.runAsync("INSERT OR REPLACE INTO config (chave, valor) VALUES ('email', ?)", [email]);
     await transacao.runAsync(
-      `INSERT INTO avaliadores_tablet (email, nome) VALUES (?, ?)
-       ON CONFLICT (email) DO UPDATE SET nome = COALESCE(excluded.nome, avaliadores_tablet.nome)`,
-      [email, avaliador.nome.trim() || null]
+      `INSERT INTO avaliadores_tablet (email, nome, pin) VALUES (?, ?, ?)
+       ON CONFLICT (email) DO UPDATE SET
+         nome = COALESCE(excluded.nome, avaliadores_tablet.nome),
+         pin = excluded.pin,
+         erro = CASE WHEN excluded.pin IS avaliadores_tablet.pin THEN avaliadores_tablet.erro ELSE NULL END`,
+      [email, avaliador.nome.trim() || null, pin]
     );
   });
 }
@@ -172,7 +179,10 @@ export async function lerDados(): Promise<DadosDoTablet> {
     .filter((projeto) => projeto.orientador_email && projeto.orientador_nome)
     .map((projeto) => ({ nome: projeto.orientador_nome!, email: projeto.orientador_email! }));
   const porEmail = new Map(
-    (listaCompleta ? daLista : orientadores).map((avaliador) => [normalizar(avaliador.email), { nome: avaliador.nome.trim(), email: normalizar(avaliador.email) }])
+    (listaCompleta ? daLista : orientadores).map((avaliador): [string, Avaliador] => [
+      normalizar(avaliador.email),
+      { nome: avaliador.nome.trim(), email: normalizar(avaliador.email), pin_hash: (avaliador as Avaliador).pin_hash ?? null },
+    ])
   );
   const avaliadores = [...porEmail.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
@@ -285,7 +295,7 @@ export async function gravarFicha(email: string, uuid: string, avaliacao: Avalia
 
 export type Envio = { ficha: FichaParaEnviar; alteradaEm: string | null };
 
-export type EnviosDoAvaliador = { email: string; envioPedido: boolean; envios: Envio[] };
+export type EnviosDoAvaliador = { email: string; pin: string | null; envioPedido: boolean; envios: Envio[] };
 
 /**
  * As fichas que esperam envio, separadas por avaliador: cada grupo vai ao
@@ -295,9 +305,7 @@ export type EnviosDoAvaliador = { email: string; envioPedido: boolean; envios: E
 export async function fichasParaEnviar(): Promise<EnviosDoAvaliador[]> {
   const db = await banco();
   const linhas = await db.getAllAsync<LinhaFicha>("SELECT * FROM fichas WHERE pendente = 1 AND status = 'finalizada'");
-  const pedidos = new Map(
-    (await db.getAllAsync<LinhaAvaliador>('SELECT * FROM avaliadores_tablet')).map((linha) => [linha.email, Boolean(linha.envio_pedido)])
-  );
+  const doTablet = new Map((await db.getAllAsync<LinhaAvaliador>('SELECT * FROM avaliadores_tablet')).map((linha) => [linha.email, linha]));
   const porAvaliador = new Map<string, Envio[]>();
 
   for (const linha of linhas) {
@@ -315,7 +323,12 @@ export async function fichasParaEnviar(): Promise<EnviosDoAvaliador[]> {
     porAvaliador.set(linha.avaliador_email, envios);
   }
 
-  return [...porAvaliador].map(([email, envios]) => ({ email, envioPedido: pedidos.get(email) ?? false, envios }));
+  return [...porAvaliador].map(([email, envios]) => ({
+    email,
+    pin: doTablet.get(email)?.pin ?? null,
+    envioPedido: Boolean(doTablet.get(email)?.envio_pedido),
+    envios,
+  }));
 }
 
 /**

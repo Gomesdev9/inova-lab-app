@@ -109,6 +109,12 @@ const MIGRACOES = [
   -- config guarda só quem está com o tablet agora (chave "email").
   DELETE FROM config WHERE chave IN ('nome', 'envio_pedido');
   `,
+  `
+  -- Versão 3: PIN do avaliador. O tablet guarda o PIN que ele digitou ao
+  -- escolher o nome, porque as fichas dele podem ir para o servidor bem
+  -- depois (quando a internet voltar), e o servidor confere o PIN de novo.
+  ALTER TABLE avaliadores_tablet ADD COLUMN pin TEXT;
+  `,
 ];
 
 let aberto: Promise<SQLiteDatabase> | null = null;
